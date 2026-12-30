@@ -37,10 +37,13 @@ addEventListener('resize', resize); resize();
 export const cam = {mode: 'follow', who: null, a: null, b: null, yaw: 0, pitch: .2, drag: 0, dragP: 0, pos: V(0, 3, 10), look: V(), want: V(), wantLook: V(), snap: true, range: 1.1, dist: 7.5};
 const fit = width => width / 2 / (Math.tan(T.MathUtils.degToRad(camera.fov / 2)) * camera.aspect);
 export function follow(who, dist = 7.5) { Object.assign(cam, {mode: 'follow', who, dist, drag: cam.drag * .5}); }
-export function frame(a, b, o = {}) { Object.assign(cam, {mode: 'frame', a, b, o, drag: 0, dragP: 0}); }
+export function frame(a, b, o = {}) { Object.assign(cam, {mode: 'frame', a, b, o: {...o}, drag: 0, dragP: 0}); }
 export function shot(pos, look, o = {}) { Object.assign(cam, {mode: 'shot', sp: V(...pos), sl: V(...look), o, drag: 0, dragP: 0}); }
 export const cut = () => { cam.snap = true; };
 const side_ = (A, B) => { let a = Math.atan2(-(B.z - A.z), B.x - A.x); if (Math.cos(a) < 0) a += Math.PI; a = Math.atan2(Math.sin(a), Math.cos(a)); return clamp(a, -.95, .95); };   // 두 사람을 옆에서 본다
+// 카메라와 인물 사이에 집이나 가게가 끼는지 본다
+export const blocked = (c, l) => world.solids.some(s => { if (s.r < 1.25) return false; const dx = l.x - c.x, dz = l.z - c.z, t = clamp(((s.x - c.x) * dx + (s.z - c.z) * dz) / (dx * dx + dz * dz || 1), 0, 1); return Math.hypot(c.x + dx * t - s.x, c.z + dz * t - s.z) < s.r + .45; });
+const TRY = [0, -.25, .25, -.5, .5, -.75, .75, -1, 1, -1.3, 1.3, -1.6, 1.6];
 function updateCam(dt) {
   const {want, wantLook} = cam;
   if (cam.mode === 'follow' && cam.who) {
@@ -52,7 +55,10 @@ function updateCam(dt) {
     const A = cam.a.root.position, B = cam.b.root.position, o = cam.o;
     wantLook.addVectors(A, B).multiplyScalar(.5); wantLook.y += o.h ?? 1.12;
     const sep = Math.hypot(A.x - B.x, A.z - B.z);
-    const d = Math.max(4.4, fit(sep * .8 + 1.5)) * (o.zoom ?? 1), side = side_(A, B), y = side + .22 + (o.yaw ?? 0) + cam.drag, pi = (o.pitch ?? .1) + cam.dragP;
+    const d = Math.max(4.4, fit(sep * .8 + 1.5)) * (o.zoom ?? 1), side = side_(A, B), y0 = side + .22 + (o.yaw ?? 0), pi = (o.pitch ?? .1) + cam.dragP;
+    const at = y => ({x: wantLook.x + Math.sin(y) * Math.cos(pi) * d, z: wantLook.z + Math.cos(y) * Math.cos(pi) * d});
+    if (!cam.o.ok || blocked(at(y0 + cam.o.shift), wantLook)) { cam.o.shift = TRY.find(k => !blocked(at(y0 + k), wantLook)) ?? 0; cam.o.ok = true; }
+    const y = y0 + cam.o.shift + cam.drag;
     want.set(wantLook.x + Math.sin(y) * Math.cos(pi) * d, wantLook.y + Math.sin(pi) * d, wantLook.z + Math.cos(y) * Math.cos(pi) * d);
   } else if (cam.mode === 'shot') {
     wantLook.copy(cam.sl); want.copy(cam.sp).sub(cam.sl);

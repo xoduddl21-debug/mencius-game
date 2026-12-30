@@ -14,6 +14,7 @@ while(Date.now()-t0<(+process.env.T||105)*1000){
   const o=document.querySelector('#over');if(!o.hidden){if(o.querySelector('#go'))return{k:'end',t:o.innerText.slice(0,40)};const x=['#nx','.o:not(:disabled)','.got .btn','#eye','#qz'].find(q=>o.querySelector(q));return{k:'over',q:x,t:o.innerText.slice(0,60)}}
   const P=document.querySelector('#panel');if(!P.hidden){const t=P.innerText.slice(0,70);if(P.querySelector('.bins'))return{k:'bins',t};if(P.querySelector('.chip'))return{k:'chip',t};if(P.querySelector('#flow'))return{k:'flow',t};if(P.querySelector('.next'))return{k:'next',t};if(P.querySelector('[data-i]'))return{k:'opt',t}}
   const m=document.querySelector('#marks button');if(m&&!(window.__nosave&&m.className==='hot'))return{k:'mark',t:m.textContent};return{k:'wait'}});
+ if(s.k!=='fade'){const v=await p.evaluate(()=>{const W=__g.W,c=W.cam;return c.mode!=='shot'&&document.querySelector('#over').hidden&&W.blocked(c.want,c.wantLook)?c.mode+' '+(document.querySelector('#panel').innerText||document.querySelector('#goal').textContent).slice(0,40).replace(/\n/g,' '):''});if(v)(globalThis.cv??=new Set()).add(v)}
  const key=s.k+(s.t||'');if(key!==last&&s.k!=='fade'&&s.k!=='wait'){log.push(key.replace(/\n/g,' / '));await p.waitForTimeout(s.k==='next'||s.k==='opt'?350:150);if(!process.env.NOSHOT)await shot(s.k);last=key;same=0}else same++;
  try{
  if(s.k==='end'){console.log('DONE');break}
@@ -28,4 +29,4 @@ while(Date.now()-t0<(+process.env.T||105)*1000){
  else await p.waitForTimeout(250);
  }catch(e){log.push('! '+e.message.slice(0,90))}
 }
-console.log('ch',ch,Math.round((Date.now()-t0)/1000)+'s','steps',log.length,'fps',await p.evaluate(()=>__g.W.stat.fps.toFixed(1)));console.log(log.join('\n'));if(process.env.SEEN)console.log('SEEN\n'+(await p.evaluate(()=>__seen.join('\n'))));console.log('ERR',errs);await b.close()})()
+console.log('ch',ch,Math.round((Date.now()-t0)/1000)+'s','steps',log.length,'fps',await p.evaluate(()=>__g.W.stat.fps.toFixed(1)));console.log(log.join('\n'));if(process.env.SEEN)console.log('SEEN\n'+(await p.evaluate(()=>__seen.join('\n'))));console.log('CAM',[...(globalThis.cv||[])]);console.log('ERR',errs);await b.close()})()
