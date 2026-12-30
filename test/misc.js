@@ -1,0 +1,9 @@
+// 저장·메뉴·가로 화면·큰 글씨 검사
+const {chromium}=require('playwright');const out=process.argv[2];(async()=>{const b=await chromium.launch({args:['--use-gl=angle','--use-angle=swiftshader','--enable-unsafe-swiftshader']});const ctx=await b.newContext({viewport:{width:1100,height:760}});const p=await ctx.newPage();const errs=[];p.on('pageerror',e=>errs.push(e.message));p.on('console',m=>m.type()==='error'&&!/ERR_/.test(m.text())&&errs.push(m.text()));await p.route(/fonts\.googleapis/,r=>r.abort());
+const open=async()=>{await p.goto('http://localhost:8123/index.html?test');await p.waitForSelector('#s0',{timeout:30000});await p.evaluate(()=>{__g.W.stat.max=.25})};
+await open();await p.waitForTimeout(700);await p.screenshot({path:out+'/l-title.png'});await p.click('#s0');await p.waitForSelector('#panel .next');await p.click('#panel .next');await p.waitForTimeout(100);await p.click('#panel .next');await p.waitForSelector('#marks button');
+// 땅 누르기로 실제 이동
+const a=await p.evaluate(()=>__g.game.me.root.position.toArray());await p.mouse.click(620,430);await p.waitForTimeout(1200);const c=await p.evaluate(()=>__g.game.me.root.position.toArray());console.log('tap-walk moved',Math.hypot(a[0]-c[0],a[2]-c[2]).toFixed(2));
+const y0=await p.evaluate(()=>__g.W.cam.drag);await p.mouse.move(500,300);await p.mouse.down();await p.mouse.move(650,300,{steps:4});await p.mouse.up();console.log('drag camera',y0,'→',(await p.evaluate(()=>__g.W.cam.drag)).toFixed(2));await p.screenshot({path:out+'/l-walk.png'});
+await p.click('#menuBtn');await p.waitForSelector('#menu');console.log('locked chapters',await p.$$eval('#menu [data-c]:disabled',e=>e.length));await p.check('#bg');await p.check('#cm');await p.screenshot({path:out+'/l-menu.png'});await p.click('#menu #hm');await p.waitForSelector('#s0');
+console.log('ERR',errs);await b.close()})()
